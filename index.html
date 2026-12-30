@@ -920,8 +920,32 @@
             <span class="card-title" data-i18n="dashboard.latest_signals">Tín hiệu mới nhất</span>
             <span class="badge-live" id="live-badge">● LIVE</span>
           </div>
-          <div class="signal-pair" id="live-pair">XAU/USD <span style="color:var(--muted);font-size:1rem;font-weight:400;">· M5</span></div>
+          <div class="signal-pair" id="live-pair">XAU/USD <span style="color:var(--muted);font-size:1rem;font-weight:400;">· H1</span></div>
           <div class="signal-type" id="live-type">⏳ Loading...</div>
+
+          <!-- Live Ticking Price & Floating PnL Bar -->
+          <div id="live-ticker-box" style="margin:12px 0 14px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <span style="font-size:0.72rem;letter-spacing:0.06em;text-transform:uppercase;color:var(--muted);display:inline-flex;align-items:center;gap:6px;">
+                <span id="live-tick-dot" style="width:7px;height:7px;border-radius:50%;background:#34D399;box-shadow:0 0 8px #34D399;display:inline-block;"></span>
+                LIVE PRICE
+              </span>
+              <span id="live-price-val" class="mono-val" style="font-size:1.05rem;font-weight:700;color:#F8FAFC;transition:color 0.25s,background 0.25s;padding:1px 6px;border-radius:6px;">—</span>
+            </div>
+            <div id="live-pnl-row" style="display:flex;align-items:center;justify-content:space-between;margin-top:6px;font-size:0.76rem;color:var(--muted);">
+              <span id="live-pnl-label">Market Feed · 3s</span>
+              <span id="live-pnl-val" class="mono-val" style="font-weight:600;">—</span>
+            </div>
+            <div id="live-prog-wrap" style="display:none;margin-top:8px;">
+              <div style="height:5px;border-radius:999px;background:rgba(255,255,255,0.08);overflow:hidden;position:relative;">
+                <div id="live-prog-fill" style="height:100%;width:50%;background:linear-gradient(90deg,#F87171,#C9A84C,#34D399);transition:width 0.4s ease;"></div>
+              </div>
+              <div style="display:flex;justify-content:space-between;font-size:0.66rem;color:var(--muted);margin-top:3px;">
+                <span>SL</span><span>ENTRY</span><span>TP</span>
+              </div>
+            </div>
+          </div>
+
           <div class="signal-rows">
             <div class="signal-row">
               <span class="sr-label" data-i18n="landing.th_entry">Entry</span>
@@ -1223,49 +1247,150 @@
         document.addEventListener('DOMContentLoaded', function() {
           loadChart('XAUUSD');
           loadLiveSignal();
-          setInterval(loadLiveSignal, 60000); // Refresh mỗi 1 phút
+          pollLivePrice();
+          setInterval(loadLiveSignal, 30000); // Refresh tín hiệu mỗi 30 giây
+          setInterval(pollLivePrice, 3000);   // Nhảy giá thực tế mỗi 3 giây
         });
 
-        // ── LIVE SIGNAL ──────────────────────────────────────
+        // ── LIVE SIGNAL + REALTIME TICKER ────────────────────
         const PROXY = 'https://trading-proxy.trannguyenthienminh.workers.dev';
+        let _latestSig = null;
+        let _prevLivePrice = null;
+
+        function _cleanSymKey(sym) {
+          let s = String(sym || 'XAUUSD').trim().toUpperCase().replace(/^#/, '');
+          s = s.replace(/\.(PRO|RAW|ECN|STD|A)$/i, '').replace(/PRO$/i, '');
+          if (s.length >= 7 && ['X', 'S', 'C', 'M'].includes(s.slice(-1))) s = s.slice(0, -1);
+          return s;
+        }
+        function _displayPair(sym) {
+          const c = _cleanSymKey(sym);
+          if (c.length === 6 && /^[A-Z]{6}$/.test(c)) return c.slice(0, 3) + '/' + c.slice(3);
+          return c;
+        }
+        function _fmtPx(val, sym) {
+          const n = parseFloat(val);
+          if (isNaN(n)) return '—';
+          const c = _cleanSymKey(sym);
+          const dec = c.includes('BTC') ? 0 : (c.includes('XAU') || c.includes('GOLD') || c.includes('JPY') || c.includes('US30') || c.includes('NAS') || c.includes('SPX') ? 2 : 5);
+          return n.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+        }
+
+        function updateLivePriceDisplay(price) {
+          const pxEl = document.getElementById('live-price-val');
+          const pnlLbl = document.getElementById('live-pnl-label');
+          const pnlEl = document.getElementById('live-pnl-val');
+          const progWrap = document.getElementById('live-prog-wrap');
+          const progFill = document.getElementById('live-prog-fill');
+          if (!pxEl || !isFinite(price) || price <= 0) return;
+
+          const sym = _latestSig ? _latestSig.symbol : 'XAUUSD';
+          pxEl.textContent = _fmtPx(price, sym);
+
+          // Flash xanh/đỏ nhẹ khi giá nhảy
+          if (_prevLivePrice !== null && price !== _prevLivePrice) {
+            const up = price > _prevLivePrice;
+            pxEl.style.color = up ? '#34D399' : '#F87171';
+            pxEl.style.background = up ? 'rgba(52,211,153,0.14)' : 'rgba(248,113,113,0.14)';
+            setTimeout(() => {
+              pxEl.style.color = '#F8FAFC';
+              pxEl.style.background = 'transparent';
+            }, 650);
+          }
+          _prevLivePrice = price;
+
+          // Tính Floating PnL + thanh tiến độ nếu lệnh đang OPEN
+          if (_latestSig && _latestSig.status === 'OPEN' && _latestSig.entry && _latestSig.stop_loss) {
+            const isBuy = String(_latestSig.direction || 'BUY').toUpperCase() === 'BUY';
+            const entry = parseFloat(_latestSig.entry);
+            const sl = parseFloat(_latestSig.stop_loss);
+            const tp = parseFloat(_latestSig.tp1 || _latestSig.tp2 || _latestSig.tp3 || 0);
+            const diff = (price - entry) * (isBuy ? 1 : -1);
+            const risk = Math.abs(entry - sl);
+            const rNow = risk > 0 ? (diff / risk) : 0;
+            const c = _cleanSymKey(sym);
+            const pips = c.includes('XAU') || c.includes('GOLD') ? (diff / 0.1) : (c.includes('JPY') ? (diff / 0.01) : (c.includes('BTC') ? diff : (diff / 0.0001)));
+            const unit = c.includes('BTC') ? 'USD' : 'pips';
+
+            pnlLbl.textContent = 'Floating PnL';
+            pnlEl.textContent = `${pips >= 0 ? '+' : ''}${pips.toFixed(1)} ${unit} (${rNow >= 0 ? '+' : ''}${rNow.toFixed(2)}R)`;
+            pnlEl.style.color = diff >= 0 ? '#34D399' : '#F87171';
+
+            if (tp > 0 && sl > 0 && Math.abs(tp - sl) > 0) {
+              const pct = isBuy
+                ? ((price - sl) / (tp - sl)) * 100
+                : ((sl - price) / (sl - tp)) * 100;
+              progWrap.style.display = 'block';
+              progFill.style.width = Math.max(2, Math.min(98, pct)).toFixed(1) + '%';
+            }
+          } else {
+            pnlLbl.textContent = 'Live MT5 Feed · ' + new Date().toLocaleTimeString('en-GB', { hour12: false, timeZone: 'UTC' }) + ' UTC';
+            pnlEl.textContent = _latestSig ? (_latestSig.status || 'CLOSED') : 'STANDBY';
+            pnlEl.style.color = 'var(--muted)';
+            progWrap.style.display = 'none';
+          }
+        }
+
+        async function pollLivePrice() {
+          try {
+            const res = await fetch(PROXY + '/prices', { signal: AbortSignal.timeout(5000), cache: 'no-store' });
+            if (!res.ok) return;
+            const prices = await res.json();
+            if (!prices || typeof prices !== 'object') return;
+            const core = _cleanSymKey(_latestSig ? _latestSig.symbol : 'XAUUSD').toLowerCase();
+            // Dò key giá khớp trong object /prices (VD: xauusd, eurusd, btcusd...)
+            let px = prices[core];
+            if (px === undefined) {
+              const k = Object.keys(prices).find(key => key.toLowerCase().includes(core));
+              if (k) px = prices[k];
+            }
+            if (px === undefined) px = prices.xauusd;
+            const num = parseFloat(px);
+            if (isFinite(num) && num > 0) updateLivePriceDisplay(num);
+          } catch(e) {}
+        }
 
         async function loadLiveSignal() {
           try {
-            const res  = await fetch(PROXY + '/api/signals?limit=1', { signal: AbortSignal.timeout(8000) });
+            const res  = await fetch(PROXY + '/api/signals?limit=1', { signal: AbortSignal.timeout(8000), cache: 'no-store' });
             const data = await res.json();
             const sig  = data?.signals?.[0] || data?.[0];
             if (!sig) { showSampleSignal(); return; }
+            _latestSig = sig;
 
             const dir    = sig.direction === 'BUY' ? '▲ LONG' : '▼ SHORT';
             const color  = sig.direction === 'BUY' ? '#34D399' : '#F87171';
-            const tf     = (sig.timeframe || 'M5').replace('PERIOD_', '');
+            const tf     = (sig.timeframe || 'H1').replace('PERIOD_', '');
             const rr     = sig.rr_ratio ? `1 : ${sig.rr_ratio}` : '—';
             const tp     = sig.tp1 || sig.tp3 || '—';
-            const status = sig.status === 'OPEN' ? '● LIVE' : '● CLOSED';
+            const isOpen = sig.status === 'OPEN';
+            const status = isOpen ? '● LIVE' : `● ${sig.status || 'CLOSED'}`;
+            const pair   = _displayPair(sig.symbol);
 
             document.getElementById('live-pair').innerHTML =
-              `XAU/USD <span style="color:var(--muted);font-size:1rem;font-weight:400;">· ${tf}</span>`;
+              `${pair} <span style="color:var(--muted);font-size:1rem;font-weight:400;">· ${tf}</span>`;
             document.getElementById('live-type').innerHTML =
               `<span style="color:${color}">${dir}</span> — ${sig.signal_type || 'Price Action'}`;
-            document.getElementById('live-entry').textContent  = fmt(sig.entry);
-            document.getElementById('live-sl').textContent     = fmt(sig.stop_loss);
-            document.getElementById('live-tp').textContent     = fmt(tp);
+            document.getElementById('live-entry').textContent  = _fmtPx(sig.entry, sig.symbol);
+            document.getElementById('live-sl').textContent     = _fmtPx(sig.stop_loss, sig.symbol);
+            document.getElementById('live-tp').textContent     = _fmtPx(tp, sig.symbol);
             document.getElementById('live-rr').textContent     = rr;
             document.getElementById('live-badge').textContent  = status;
-            document.getElementById('live-badge').style.color  = sig.status === 'OPEN' ? '#34D399' : '#888';
+            document.getElementById('live-badge').style.color  = isOpen ? '#34D399' : '#888';
 
             // Phân tích AI — ưu tiên bản EN khi đang ở tiếng Anh; nếu tín hiệu cũ chưa có analysis_text_en thì tạo tóm tắt EN chuẩn
             const curLang = window.ThienMinhGoldI18n ? window.ThienMinhGoldI18n.getCurrentLang() : 'en';
             let analysis = '';
             if (curLang === 'en') {
               analysis = sig.analysis_text_en ||
-                `Quantitative ${sig.direction || ''} (${sig.signal_type || 'Price Action'}) setup on XAU/USD ${tf}. Entry ${fmt(sig.entry)}, SL ${fmt(sig.stop_loss)}, TP ${fmt(tp)} (R:R ${rr}). Strict risk management applied.`;
+                `Quantitative ${sig.direction || ''} (${sig.signal_type || 'Price Action'}) setup on ${pair} ${tf}. Entry ${_fmtPx(sig.entry, sig.symbol)}, SL ${_fmtPx(sig.stop_loss, sig.symbol)}, TP ${_fmtPx(tp, sig.symbol)} (R:R ${rr}). Strict risk management applied.`;
             } else {
               analysis = sig.analysis_text || '';
             }
             document.getElementById('live-analysis').textContent =
               analysis.length > 200 ? analysis.substring(0, 200) + '...' : analysis || (curLang === 'en' ? 'Updating...' : 'Đang cập nhật...');
 
+            pollLivePrice();
           } catch(e) {
             showSampleSignal();
           }
