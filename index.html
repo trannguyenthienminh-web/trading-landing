@@ -1332,21 +1332,37 @@
         }
 
         async function pollLivePrice() {
+          const coreUp = _cleanSymKey(_latestSig ? _latestSig.symbol : 'XAUUSD');
+          const core = coreUp.toLowerCase();
           try {
+            // 1. Ưu tiên lấy nhanh từ /prices
             const res = await fetch(PROXY + '/prices', { signal: AbortSignal.timeout(5000), cache: 'no-store' });
-            if (!res.ok) return;
-            const prices = await res.json();
-            if (!prices || typeof prices !== 'object') return;
-            const core = _cleanSymKey(_latestSig ? _latestSig.symbol : 'XAUUSD').toLowerCase();
-            // Dò key giá khớp trong object /prices (VD: xauusd, eurusd, btcusd...)
-            let px = prices[core];
-            if (px === undefined) {
-              const k = Object.keys(prices).find(key => key.toLowerCase().includes(core));
-              if (k) px = prices[k];
+            if (res.ok) {
+              const prices = await res.json();
+              if (prices && typeof prices === 'object') {
+                let px = prices[core];
+                if (px === undefined) {
+                  const k = Object.keys(prices).find(key => key.toLowerCase().includes(core));
+                  if (k) px = prices[k];
+                }
+                if (px === undefined) px = prices.xauusd;
+                const num = parseFloat(px);
+                if (isFinite(num) && num > 0) { updateLivePriceDisplay(num); return; }
+              }
             }
-            if (px === undefined) px = prices.xauusd;
-            const num = parseFloat(px);
-            if (isFinite(num) && num > 0) updateLivePriceDisplay(num);
+          } catch(e) {}
+
+          // 2. Fallback trực tiếp từ nến M1 live (/api/candles) nếu /prices đang rỗng
+          try {
+            const r2 = await fetch(`${PROXY}/api/candles?symbol=${encodeURIComponent(coreUp)}&timeframe=M1&limit=10`, { signal: AbortSignal.timeout(6000), cache: 'no-store' });
+            if (r2.ok) {
+              const d2 = await r2.json();
+              const arr = d2 && d2.candles;
+              if (Array.isArray(arr) && arr.length) {
+                const lastClose = parseFloat(arr[arr.length - 1].close);
+                if (isFinite(lastClose) && lastClose > 0) updateLivePriceDisplay(lastClose);
+              }
+            }
           } catch(e) {}
         }
 
