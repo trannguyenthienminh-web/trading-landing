@@ -913,60 +913,125 @@
         </div>
       </div>
 
-      <!-- Right — LIVE signal card -->
+      <!-- Right — SMART 2-STATE LIVE CARD (LIVE SIGNAL / LIVE MARKET RADAR) -->
       <div>
         <div class="hero-card" id="live-signal-card">
           <div class="card-header">
-            <span class="card-title" data-i18n="dashboard.latest_signals">Tín hiệu mới nhất</span>
+            <span class="card-title" id="live-card-title" data-i18n="dashboard.latest_signals">Latest Signals</span>
             <span class="badge-live" id="live-badge">● LIVE</span>
           </div>
-          <div class="signal-pair" id="live-pair">XAU/USD <span style="color:var(--muted);font-size:1rem;font-weight:400;">· H1</span></div>
-          <div class="signal-type" id="live-type">⏳ Loading...</div>
 
-          <!-- Live Ticking Price & Floating PnL Bar -->
-          <div id="live-ticker-box" style="margin:12px 0 14px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-              <span style="font-size:0.72rem;letter-spacing:0.06em;text-transform:uppercase;color:var(--muted);display:inline-flex;align-items:center;gap:6px;">
-                <span id="live-tick-dot" style="width:7px;height:7px;border-radius:50%;background:#34D399;box-shadow:0 0 8px #34D399;display:inline-block;"></span>
-                LIVE PRICE
-              </span>
-              <span id="live-price-val" class="mono-val" style="font-size:1.05rem;font-weight:700;color:#F8FAFC;transition:color 0.25s,background 0.25s;padding:1px 6px;border-radius:6px;">—</span>
-            </div>
-            <div id="live-pnl-row" style="display:flex;align-items:center;justify-content:space-between;margin-top:6px;font-size:0.76rem;color:var(--muted);">
-              <span id="live-pnl-label">Market Feed · 3s</span>
-              <span id="live-pnl-val" class="mono-val" style="font-weight:600;">—</span>
-            </div>
-            <div id="live-prog-wrap" style="display:none;margin-top:8px;">
-              <div style="height:5px;border-radius:999px;background:rgba(255,255,255,0.08);overflow:hidden;position:relative;">
-                <div id="live-prog-fill" style="height:100%;width:50%;background:linear-gradient(90deg,#F87171,#C9A84C,#34D399);transition:width 0.4s ease;"></div>
+          <!-- STATE A: ACTIVE OPEN SIGNAL -->
+          <div id="live-signal-view" style="display:none;">
+            <div class="signal-pair" id="live-pair">XAU/USD <span style="color:var(--muted);font-size:1rem;font-weight:400;">· H1</span></div>
+            <div class="signal-type" id="live-type">⏳ Loading...</div>
+
+            <div id="live-ticker-box" style="margin:12px 0 14px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                <span style="font-size:0.72rem;letter-spacing:0.06em;text-transform:uppercase;color:var(--muted);display:inline-flex;align-items:center;gap:6px;">
+                  <span style="width:7px;height:7px;border-radius:50%;background:#34D399;box-shadow:0 0 8px #34D399;display:inline-block;"></span>
+                  LIVE PRICE
+                </span>
+                <span id="live-price-val" class="mono-val" style="font-size:1.05rem;font-weight:700;color:#F8FAFC;transition:color 0.25s,background 0.25s;padding:1px 6px;border-radius:6px;">—</span>
               </div>
-              <div style="display:flex;justify-content:space-between;font-size:0.66rem;color:var(--muted);margin-top:3px;">
-                <span>SL</span><span>ENTRY</span><span>TP</span>
+              <div id="live-pnl-row" style="display:flex;align-items:center;justify-content:space-between;margin-top:6px;font-size:0.76rem;color:var(--muted);">
+                <span id="live-pnl-label">Floating PnL</span>
+                <span id="live-pnl-val" class="mono-val" style="font-weight:600;">—</span>
               </div>
+              <div id="live-prog-wrap" style="display:none;margin-top:8px;">
+                <div style="height:5px;border-radius:999px;background:rgba(255,255,255,0.08);overflow:hidden;position:relative;">
+                  <div id="live-prog-fill" style="height:100%;width:50%;background:linear-gradient(90deg,#F87171,#C9A84C,#34D399);transition:width 0.4s ease;"></div>
+                </div>
+                <div style="display:flex;justify-content:space-between;font-size:0.66rem;color:var(--muted);margin-top:3px;">
+                  <span>SL</span><span>ENTRY</span><span>TP</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="signal-rows">
+              <div class="signal-row">
+                <span class="sr-label" data-i18n="landing.th_entry">Entry</span>
+                <span class="sr-value mono-val" id="live-entry">—</span>
+              </div>
+              <div class="signal-row">
+                <span class="sr-label">Stop Loss</span>
+                <span class="sr-value sl mono-val" id="live-sl">—</span>
+              </div>
+              <div class="signal-row">
+                <span class="sr-label">Take Profit</span>
+                <span class="sr-value tp mono-val" id="live-tp">—</span>
+              </div>
+              <div class="signal-row">
+                <span class="sr-label" data-i18n="landing.th_rr">R:R Ratio</span>
+                <span class="sr-value gold mono-val" id="live-rr">—</span>
+              </div>
+            </div>
+            <div class="signal-ai">
+              <div class="ai-label">⚡ <span data-i18n="dashboard.mkt_ai_title">AI Analysis</span></div>
+              <span id="live-analysis">Loading analysis...</span>
             </div>
           </div>
 
-          <div class="signal-rows">
-            <div class="signal-row">
-              <span class="sr-label" data-i18n="landing.th_entry">Entry</span>
-              <span class="sr-value mono-val" id="live-entry">—</span>
+          <!-- STATE B: LIVE MARKET RADAR (when scanning / no fresh open signal) -->
+          <div id="live-radar-view">
+            <div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:4px;">
+              <div class="signal-pair" style="margin:0;">LIVE MARKET <span style="color:var(--gold);font-size:0.95rem;font-weight:600;">· RADAR</span></div>
+              <span id="radar-utc-clock" class="mono-val" style="font-size:0.74rem;color:var(--muted);">— UTC</span>
             </div>
-            <div class="signal-row">
-              <span class="sr-label">Stop Loss</span>
-              <span class="sr-value sl mono-val" id="live-sl">—</span>
+            <div class="signal-type" style="color:#34D399;margin-bottom:14px;">● 3 Quant Engines Scanning 24/5</div>
+
+            <div class="signal-rows" id="radar-rows">
+              <div class="signal-row" style="padding:10px 12px;">
+                <div>
+                  <div style="font-weight:700;color:#F8FAFC;font-size:0.92rem;">XAU/USD</div>
+                  <div style="font-size:0.72rem;color:var(--muted);">GoldLab28 · H1</div>
+                </div>
+                <div style="text-align:right;">
+                  <div id="radar-px-xauusd" class="mono-val" style="font-weight:700;color:#F8FAFC;font-size:0.98rem;padding:1px 5px;border-radius:5px;transition:color 0.25s,background 0.25s;">—</div>
+                  <div id="radar-chg-xauusd" class="mono-val" style="font-size:0.72rem;color:var(--muted);">LIVE</div>
+                </div>
+              </div>
+              <div class="signal-row" style="padding:10px 12px;">
+                <div>
+                  <div style="font-weight:700;color:#F8FAFC;font-size:0.92rem;">BTC/USD</div>
+                  <div style="font-size:0.72rem;color:var(--muted);">QuantFolio CTA · H4</div>
+                </div>
+                <div style="text-align:right;">
+                  <div id="radar-px-btcusd" class="mono-val" style="font-weight:700;color:#F8FAFC;font-size:0.98rem;padding:1px 5px;border-radius:5px;transition:color 0.25s,background 0.25s;">—</div>
+                  <div id="radar-chg-btcusd" class="mono-val" style="font-size:0.72rem;color:var(--muted);">LIVE</div>
+                </div>
+              </div>
+              <div class="signal-row" style="padding:10px 12px;">
+                <div>
+                  <div style="font-weight:700;color:#F8FAFC;font-size:0.92rem;">EUR/USD</div>
+                  <div style="font-size:0.72rem;color:var(--muted);">PZ123 v9.16 · H1</div>
+                </div>
+                <div style="text-align:right;">
+                  <div id="radar-px-eurusd" class="mono-val" style="font-weight:700;color:#F8FAFC;font-size:0.98rem;padding:1px 5px;border-radius:5px;transition:color 0.25s,background 0.25s;">—</div>
+                  <div id="radar-chg-eurusd" class="mono-val" style="font-size:0.72rem;color:var(--muted);">LIVE</div>
+                </div>
+              </div>
+              <div class="signal-row" style="padding:10px 12px;">
+                <div>
+                  <div style="font-weight:700;color:#F8FAFC;font-size:0.92rem;">GBP/USD</div>
+                  <div style="font-size:0.72rem;color:var(--muted);">PZ123 v9.16 · H1</div>
+                </div>
+                <div style="text-align:right;">
+                  <div id="radar-px-gbpusd" class="mono-val" style="font-weight:700;color:#F8FAFC;font-size:0.98rem;padding:1px 5px;border-radius:5px;transition:color 0.25s,background 0.25s;">—</div>
+                  <div id="radar-chg-gbpusd" class="mono-val" style="font-size:0.72rem;color:var(--muted);">LIVE</div>
+                </div>
+              </div>
             </div>
-            <div class="signal-row">
-              <span class="sr-label">Take Profit</span>
-              <span class="sr-value tp mono-val" id="live-tp">—</span>
+
+            <div class="signal-ai" style="margin-top:14px;">
+              <div class="ai-label">⚡ QUANT ENGINE STATUS</div>
+              <div id="radar-status-note" style="font-size:0.82rem;line-height:1.5;color:var(--muted);">
+                Monitoring live MT5 order flow across Gold, BTC, 14 Forex pairs &amp; 3 US Indices. Next confirmed setup will appear here automatically.
+              </div>
+              <a href="https://trading-dashboard-phi-nine.vercel.app/dashboard.html" target="_blank" rel="noopener" style="display:inline-block;margin-top:8px;font-size:0.8rem;font-weight:600;color:var(--gold);text-decoration:none;">
+                Open Live AI Chart &amp; Scanner →
+              </a>
             </div>
-            <div class="signal-row">
-              <span class="sr-label" data-i18n="landing.th_rr">R:R Ratio</span>
-              <span class="sr-value gold mono-val" id="live-rr">—</span>
-            </div>
-          </div>
-          <div class="signal-ai">
-            <div class="ai-label">⚡ <span data-i18n="dashboard.mkt_ai_title">Phân tích AI</span></div>
-            <span id="live-analysis">Loading analysis...</span>
           </div>
         </div>
       </div>
@@ -1252,10 +1317,13 @@
           setInterval(pollLivePrice, 3000);   // Nhảy giá thực tế mỗi 3 giây
         });
 
-        // ── LIVE SIGNAL + REALTIME TICKER ────────────────────
+        // ── SMART 2-STATE LIVE SIGNAL + MARKET RADAR ─────────
         const PROXY = 'https://trading-proxy.trannguyenthienminh.workers.dev';
+        const RADAR_SYMBOLS = ['XAUUSD', 'BTCUSD', 'EURUSD', 'GBPUSD'];
         let _latestSig = null;
         let _prevLivePrice = null;
+        let _prevRadarPx = {};
+        let _livePricesCache = {};
 
         function _cleanSymKey(sym) {
           let s = String(sym || 'XAUUSD').trim().toUpperCase().replace(/^#/, '');
@@ -1276,6 +1344,62 @@
           return n.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
         }
 
+        function _setCardMode(showSignal) {
+          const sigV = document.getElementById('live-signal-view');
+          const radV = document.getElementById('live-radar-view');
+          const badge = document.getElementById('live-badge');
+          if (sigV) sigV.style.display = showSignal ? 'block' : 'none';
+          if (radV) radV.style.display = showSignal ? 'none' : 'block';
+          if (badge) {
+            badge.textContent = showSignal ? '● LIVE SIGNAL' : '● LIVE FEED';
+            badge.style.color = '#34D399';
+          }
+        }
+
+        function _isSignalFreshAndRelevant(sig) {
+          if (!sig || String(sig.status || '').toUpperCase() !== 'OPEN') return false;
+          const entry = parseFloat(sig.entry || 0);
+          if (!isFinite(entry) || entry <= 0) return false;
+          // Kiểm tra tuổi tín hiệu (không quá 7 ngày)
+          if (sig.created_at) {
+            const ts = Date.parse(String(sig.created_at).replace(' ', 'T'));
+            if (isFinite(ts) && (Date.now() - ts) > 7 * 86400 * 1000) return false;
+          }
+          // Kiểm tra giá Entry không lệch quá 8% so với giá thị trường thực tế (nếu đã có giá live)
+          const core = _cleanSymKey(sig.symbol).toLowerCase();
+          const livePx = _livePricesCache[core];
+          if (isFinite(livePx) && livePx > 0 && Math.abs(entry - livePx) / livePx > 0.08) return false;
+          return true;
+        }
+
+        function updateRadarRow(coreUp, price, openRef) {
+          const key = coreUp.toLowerCase();
+          const pxEl = document.getElementById('radar-px-' + key);
+          const chgEl = document.getElementById('radar-chg-' + key);
+          if (!pxEl || !isFinite(price) || price <= 0) return;
+
+          _livePricesCache[key] = price;
+          pxEl.textContent = _fmtPx(price, coreUp);
+
+          const prev = _prevRadarPx[key];
+          if (prev !== undefined && price !== prev) {
+            const up = price > prev;
+            pxEl.style.color = up ? '#34D399' : '#F87171';
+            pxEl.style.background = up ? 'rgba(52,211,153,0.14)' : 'rgba(248,113,113,0.14)';
+            setTimeout(() => {
+              pxEl.style.color = '#F8FAFC';
+              pxEl.style.background = 'transparent';
+            }, 650);
+          }
+          _prevRadarPx[key] = price;
+
+          if (chgEl && isFinite(openRef) && openRef > 0) {
+            const pct = ((price - openRef) / openRef) * 100;
+            chgEl.textContent = `${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%`;
+            chgEl.style.color = pct >= 0 ? '#34D399' : '#F87171';
+          }
+        }
+
         function updateLivePriceDisplay(price) {
           const pxEl = document.getElementById('live-price-val');
           const pnlLbl = document.getElementById('live-pnl-label');
@@ -1287,7 +1411,6 @@
           const sym = _latestSig ? _latestSig.symbol : 'XAUUSD';
           pxEl.textContent = _fmtPx(price, sym);
 
-          // Flash xanh/đỏ nhẹ khi giá nhảy
           if (_prevLivePrice !== null && price !== _prevLivePrice) {
             const up = price > _prevLivePrice;
             pxEl.style.color = up ? '#34D399' : '#F87171';
@@ -1299,8 +1422,7 @@
           }
           _prevLivePrice = price;
 
-          // Tính Floating PnL + thanh tiến độ nếu lệnh đang OPEN
-          if (_latestSig && _latestSig.status === 'OPEN' && _latestSig.entry && _latestSig.stop_loss) {
+          if (_latestSig && _isSignalFreshAndRelevant(_latestSig)) {
             const isBuy = String(_latestSig.direction || 'BUY').toUpperCase() === 'BUY';
             const entry = parseFloat(_latestSig.entry);
             const sl = parseFloat(_latestSig.stop_loss);
@@ -1323,92 +1445,108 @@
               progWrap.style.display = 'block';
               progFill.style.width = Math.max(2, Math.min(98, pct)).toFixed(1) + '%';
             }
-          } else {
-            pnlLbl.textContent = 'Live MT5 Feed · ' + new Date().toLocaleTimeString('en-GB', { hour12: false, timeZone: 'UTC' }) + ' UTC';
-            pnlEl.textContent = _latestSig ? (_latestSig.status || 'CLOSED') : 'STANDBY';
-            pnlEl.style.color = 'var(--muted)';
-            progWrap.style.display = 'none';
           }
         }
 
         async function pollLivePrice() {
-          const coreUp = _cleanSymKey(_latestSig ? _latestSig.symbol : 'XAUUSD');
-          const core = coreUp.toLowerCase();
+          const clk = document.getElementById('radar-utc-clock');
+          if (clk) clk.textContent = new Date().toLocaleTimeString('en-GB', { hour12: false, timeZone: 'UTC' }) + ' UTC';
+
+          let gotFromPrices = false;
           try {
-            // 1. Ưu tiên lấy nhanh từ /prices
             const res = await fetch(PROXY + '/prices', { signal: AbortSignal.timeout(5000), cache: 'no-store' });
             if (res.ok) {
               const prices = await res.json();
-              if (prices && typeof prices === 'object') {
-                let px = prices[core];
-                if (px === undefined) {
-                  const k = Object.keys(prices).find(key => key.toLowerCase().includes(core));
-                  if (k) px = prices[k];
+              if (prices && typeof prices === 'object' && Object.keys(prices).length > 0) {
+                gotFromPrices = true;
+                for (const symUp of RADAR_SYMBOLS) {
+                  const k = symUp.toLowerCase();
+                  let px = prices[k];
+                  if (px === undefined) {
+                    const fk = Object.keys(prices).find(key => key.toLowerCase().includes(k));
+                    if (fk) px = prices[fk];
+                  }
+                  const num = parseFloat(px);
+                  if (isFinite(num) && num > 0) updateRadarRow(symUp, num, null);
                 }
-                if (px === undefined) px = prices.xauusd;
-                const num = parseFloat(px);
-                if (isFinite(num) && num > 0) { updateLivePriceDisplay(num); return; }
               }
             }
           } catch(e) {}
 
-          // 2. Fallback trực tiếp từ nến M1 live (/api/candles) nếu /prices đang rỗng
-          try {
-            const r2 = await fetch(`${PROXY}/api/candles?symbol=${encodeURIComponent(coreUp)}&timeframe=M1&limit=10`, { signal: AbortSignal.timeout(6000), cache: 'no-store' });
-            if (r2.ok) {
-              const d2 = await r2.json();
-              const arr = d2 && d2.candles;
-              if (Array.isArray(arr) && arr.length) {
-                const lastClose = parseFloat(arr[arr.length - 1].close);
-                if (isFinite(lastClose) && lastClose > 0) updateLivePriceDisplay(lastClose);
-              }
-            }
-          } catch(e) {}
+          // Nếu /prices đang rỗng -> kéo song song nến M1 live của 4 cặp chính từ /api/candles
+          if (!gotFromPrices) {
+            await Promise.all(RADAR_SYMBOLS.map(async (symUp) => {
+              try {
+                const r2 = await fetch(`${PROXY}/api/candles?symbol=${encodeURIComponent(symUp)}&timeframe=M1&limit=10`, { signal: AbortSignal.timeout(6000), cache: 'no-store' });
+                if (!r2.ok) return;
+                const d2 = await r2.json();
+                const arr = d2 && d2.candles;
+                if (Array.isArray(arr) && arr.length) {
+                  const lastClose = parseFloat(arr[arr.length - 1].close);
+                  const firstOpen = parseFloat(arr[0].open);
+                  if (isFinite(lastClose) && lastClose > 0) updateRadarRow(symUp, lastClose, firstOpen);
+                }
+              } catch(e) {}
+            }));
+          }
+
+          // Cập nhật giao diện phù hợp nếu đang có lệnh OPEN hợp lệ
+          if (_latestSig && _isSignalFreshAndRelevant(_latestSig)) {
+            _setCardMode(true);
+            const core = _cleanSymKey(_latestSig.symbol).toLowerCase();
+            if (_livePricesCache[core]) updateLivePriceDisplay(_livePricesCache[core]);
+          } else {
+            _setCardMode(false);
+          }
         }
 
         async function loadLiveSignal() {
           try {
-            const res  = await fetch(PROXY + '/api/signals?limit=1', { signal: AbortSignal.timeout(8000), cache: 'no-store' });
+            const res  = await fetch(PROXY + '/api/signals?limit=5', { signal: AbortSignal.timeout(8000), cache: 'no-store' });
             const data = await res.json();
-            const sig  = data?.signals?.[0] || data?.[0];
-            if (!sig) { showSampleSignal(); return; }
-            _latestSig = sig;
+            const list = Array.isArray(data) ? data : (data?.signals || []);
+            // Chỉ lấy lệnh đang OPEN và phù hợp vùng giá hiện tại
+            const openSig = list.find(s => _isSignalFreshAndRelevant(s)) || null;
+            _latestSig = openSig;
 
-            const dir    = sig.direction === 'BUY' ? '▲ LONG' : '▼ SHORT';
-            const color  = sig.direction === 'BUY' ? '#34D399' : '#F87171';
-            const tf     = (sig.timeframe || 'H1').replace('PERIOD_', '');
-            const rr     = sig.rr_ratio ? `1 : ${sig.rr_ratio}` : '—';
-            const tp     = sig.tp1 || sig.tp3 || '—';
-            const isOpen = sig.status === 'OPEN';
-            const status = isOpen ? '● LIVE' : `● ${sig.status || 'CLOSED'}`;
-            const pair   = _displayPair(sig.symbol);
+            if (!openSig) {
+              _setCardMode(false);
+              pollLivePrice();
+              return;
+            }
+
+            _setCardMode(true);
+            const dir   = openSig.direction === 'BUY' ? '▲ LONG' : '▼ SHORT';
+            const color = openSig.direction === 'BUY' ? '#34D399' : '#F87171';
+            const tf    = (openSig.timeframe || 'H1').replace('PERIOD_', '');
+            const rr    = openSig.rr_ratio ? `1 : ${openSig.rr_ratio}` : '—';
+            const tp    = openSig.tp1 || openSig.tp3 || '—';
+            const pair  = _displayPair(openSig.symbol);
 
             document.getElementById('live-pair').innerHTML =
               `${pair} <span style="color:var(--muted);font-size:1rem;font-weight:400;">· ${tf}</span>`;
             document.getElementById('live-type').innerHTML =
-              `<span style="color:${color}">${dir}</span> — ${sig.signal_type || 'Price Action'}`;
-            document.getElementById('live-entry').textContent  = _fmtPx(sig.entry, sig.symbol);
-            document.getElementById('live-sl').textContent     = _fmtPx(sig.stop_loss, sig.symbol);
-            document.getElementById('live-tp').textContent     = _fmtPx(tp, sig.symbol);
-            document.getElementById('live-rr').textContent     = rr;
-            document.getElementById('live-badge').textContent  = status;
-            document.getElementById('live-badge').style.color  = isOpen ? '#34D399' : '#888';
+              `<span style="color:${color}">${dir}</span> — ${openSig.signal_type || 'Price Action'}`;
+            document.getElementById('live-entry').textContent = _fmtPx(openSig.entry, openSig.symbol);
+            document.getElementById('live-sl').textContent    = _fmtPx(openSig.stop_loss, openSig.symbol);
+            document.getElementById('live-tp').textContent    = _fmtPx(tp, openSig.symbol);
+            document.getElementById('live-rr').textContent    = rr;
 
-            // Phân tích AI — ưu tiên bản EN khi đang ở tiếng Anh; nếu tín hiệu cũ chưa có analysis_text_en thì tạo tóm tắt EN chuẩn
             const curLang = window.ThienMinhGoldI18n ? window.ThienMinhGoldI18n.getCurrentLang() : 'en';
             let analysis = '';
             if (curLang === 'en') {
-              analysis = sig.analysis_text_en ||
-                `Quantitative ${sig.direction || ''} (${sig.signal_type || 'Price Action'}) setup on ${pair} ${tf}. Entry ${_fmtPx(sig.entry, sig.symbol)}, SL ${_fmtPx(sig.stop_loss, sig.symbol)}, TP ${_fmtPx(tp, sig.symbol)} (R:R ${rr}). Strict risk management applied.`;
+              analysis = openSig.analysis_text_en ||
+                `Quantitative ${openSig.direction || ''} (${openSig.signal_type || 'Price Action'}) setup on ${pair} ${tf}. Entry ${_fmtPx(openSig.entry, openSig.symbol)}, SL ${_fmtPx(openSig.stop_loss, openSig.symbol)}, TP ${_fmtPx(tp, openSig.symbol)} (R:R ${rr}). Strict risk management applied.`;
             } else {
-              analysis = sig.analysis_text || '';
+              analysis = openSig.analysis_text || '';
             }
             document.getElementById('live-analysis').textContent =
               analysis.length > 200 ? analysis.substring(0, 200) + '...' : analysis || (curLang === 'en' ? 'Updating...' : 'Đang cập nhật...');
 
             pollLivePrice();
           } catch(e) {
-            showSampleSignal();
+            _setCardMode(false);
+            pollLivePrice();
           }
         }
 
